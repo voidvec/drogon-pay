@@ -1,0 +1,251 @@
+name: CI
+
+# Single entry point for the merge pipeline. Three gates, chained by
+# `needs` so a cheap failure never buys an expensive one:
+#
+#   FAST    static-analysis  (source-only guards, no compiler, 10 min)
+#           clang-tidy       (configure-only; runs in parallel, needs nothing)
+#      |
+#      v
+#   MAIN    build-test       (_build-test.yml x {linux, windows, macos})
+#      |
+#      v
+#   RELEASE sdk-smoke        (_sdk-smoke.yml x {linux, windows}, conan create)
+#
+# Check-name contract: the branch ruleset requires exactly
+# `linux-build-and-test`, `windows-build-and-test` and `macos-build`. Those
+# strings are produced here by `matrix.check_name`, not by the reusable
+# workflow's internal job name, so renaming anything inside _build-test.yml
+# cannot silently unrequire a check. Verify with:
+#   gh api repos/:owner/:repo/rulesets/<id> --jq '.rules[]
+#     | select(.type=="required_status_checks")
+#     | .parameters.required_status_checks[].context'
+#
+# During the migration window the legacy ci-linux/ci-windows/ci-macos/
+# conan-create workflows still run side by side with this one; they are removed
+# once this pipeline has produced one fully green run on the same commit.
+# `secrets-scan.yml` and `deploy.yml` stay independent on purpose.
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+    branches: ["master"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  # --- FAST gate --------------------------------------------------------------
+  # Everything that can reject a patch without compiling a single translation
+  # unit. Name kept from ci-linux.yml because contributors and docs cite it.
+  static-analysis:
+    name: static-analysis
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # .clang-format uses options introduced in clang-format 16+ (e.g.
+      # BraceWrapping.AfterControlStatement: Always, AfterCaseLabel: true),
+      # and AlignAfterOpenBracket: BlockIndent formatting of long conditions
+      # differs between clang-format point releases (v17 vs v22 disagree on
+      # 15 files). Pin CI to the same clang-format-22 developers run locally
+      # so the gate stops generating spurious drift between versions.
+      - name: Install clang-format-22
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key \
+            | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/llvm.gpg
+          echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-22 main" \
+            | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update
+          sudo apt-get install -y clang-format-22
+          # NOTE: do not rely on update-alternatives here — on ubuntu-22.04 the
+          # system /usr/bin/clang-format (v14) is not an alternatives symlink, so
+          # the check step invokes clang-format-22 by its versioned name instead.
+
+      - name: Architecture guard
+        run: python3 scripts/check_architecture.py
+
+      - name: Docs drift guard
+        run: python3 scripts/check_docs_drift.py
+
+      - name: Test layout guard
+        run: python3 scripts/check_test_layout.py
+
+      # Hard gate: format-the-tree commit resolved all pre-existing drift.
+      # models/ is generated code and excluded (same scope as
+      # .clang-format-ignore). Version pin lives in
+      # scripts/clang_format.py (PINNED_MAJOR), not in this workflow.
+      - name: clang-format check
+        env:
+          CLANG_FORMAT_BIN: clang-format-22
+        run: python3 scripts/clang_format.py --check
+
+      - name: Emoji detection
+        run: |
+          echo "Checking for emoji in source files..."
+          if grep -rPn '[\x{1F000}-\x{1FFFF}]' libs/ examples/pay-server/ tests/ --include='*.h' --include='*.cc'; then
+            echo "ERROR: Emoji found in source files"
+            exit 1
+          fi
+          echo "No emoji found."
+
+      - name: Hardcoded secrets detection
+        run: |
+          echo "Checking for hardcoded secrets..."
+          if grep -rn -E '(passwd|password|secret)\s*[:=]\s*"[^_${}][^"]{2,}"' libs/ examples/pay-server/ tests/ \
+               --include='*.h' --include='*.cc' --include='*.json' \
+               | grep -v '__env_var' | grep -v '.example' | grep -v 'test_key_'; then
+            echo "ERROR: Possible hardcoded secret found"
+            exit 1
+          fi
+          echo "No hardcoded secrets found."
+
+      - name: CoroMapper usage detection
+        run: |
+          echo "Checking for CoroMapper usage (excluding auto-generated ORM models)..."
+          if grep -rn 'CoroMapper' libs/ examples/pay-server/ tests/ --include='*.h' --include='*.cc' --exclude-dir=models; then
+            echo "ERROR: CoroMapper usage detected outside models/"
+            exit 1
+          fi
+          echo "No CoroMapper usage found outside models/."
+
+      - name: Old Plugin API detection
+        run: |
+          echo "Checking for old Plugin API usage in tests..."
+          if grep -rn 'plugin.*->.*method.*req.*callback' tests/ --include='*.cc'; then
+            echo "ERROR: Old Plugin API usage detected in tests"
+            exit 1
+          fi
+          echo "No old Plugin API usage found."
+
+  # --- FAST gate, parallel ----------------------------------------------------
+  # Two-tier clang-tidy policy (see scripts/clang_tidy_gate.py): .clang-tidy
+  # stays advisory for agents/devs; this job enforces the PROMOTED_CHECKS
+  # batch as a HARD gate via --warnings-as-errors. Configure-only: tidy parses
+  # sources straight from compile_commands.json, no object build.
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install Conan
+        run: |
+          pip install conan
+          conan profile detect --force
+
+      - name: Cache Conan packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.conan2/p
+          key: ${{ runner.os }}-conan2-${{ hashFiles('conanfile.py', 'conan.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-conan2-
+
+      - name: Install dependencies (Conan)
+        run: conan install . --output-folder=build/linux-release -s build_type=${{env.BUILD_TYPE}} -s compiler.cppstd=17 --build=missing
+
+      - name: Configure (cmake --preset, no build)
+        run: cmake --preset linux-release
+
+      # Same apt.llvm.org repo and major as the clang-format-22 install in
+      # static-analysis, so local gate measurements and CI see one check set.
+      - name: Install clang-tidy-22
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key \
+            | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/llvm.gpg
+          echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-22 main" \
+            | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update
+          sudo apt-get install -y clang-tidy-22
+
+      - name: clang-tidy hard gate (promoted checks)
+        env:
+          CLANG_TIDY_BIN: clang-tidy-22
+        run: python3 scripts/clang_tidy_gate.py
+
+  # --- MAIN gate --------------------------------------------------------------
+  build-test:
+    name: ${{ matrix.check_name }}
+    needs: static-analysis
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runs_on: ubuntu-22.04
+            cmake_preset: linux-release
+            preset_dir: build/linux-release
+            configure_extra_args: "-DDROGON_PAY_WERROR=ON"
+            use_database: true
+            ctest_timeout: 120
+            timeout_minutes: 90
+            check_name: linux-build-and-test
+            log_artifact_name: linux-test-logs
+          - platform: windows
+            runs_on: windows-2022
+            cmake_preset: windows-msvc
+            preset_dir: build/windows-msvc
+            configure_extra_args: "-DDROGON_PAY_WERROR=ON"
+            use_database: true
+            ctest_timeout: 180
+            timeout_minutes: 120
+            check_name: windows-build-and-test
+            log_artifact_name: windows-test-logs
+          - platform: macos
+            runs_on: macos-14
+            cmake_preset: macos-arm64
+            preset_dir: build/macos-arm64
+            conan_extra_settings: "-s arch=armv8"
+            configure_extra_args: "-DDROGON_PAY_WERROR=ON"
+            # Flipped to true in the follow-up commit that adds the Homebrew
+            # Postgres/Redis leg; kept build-only here so the refactor itself
+            # stays independently revertable.
+            use_database: false
+            ctest_timeout: 180
+            timeout_minutes: 90
+            check_name: macos-build
+            log_artifact_name: macos-test-logs
+    uses: ./.github/workflows/_build-test.yml
+    with:
+      platform: ${{ matrix.platform }}
+      runs_on: ${{ matrix.runs_on }}
+      cmake_preset: ${{ matrix.cmake_preset }}
+      preset_dir: ${{ matrix.preset_dir }}
+      build_type: Release
+      conan_extra_settings: ${{ matrix.conan_extra_settings }}
+      configure_extra_args: ${{ matrix.configure_extra_args }}
+      use_database: ${{ matrix.use_database }}
+      ctest_timeout: ${{ matrix.ctest_timeout }}
+      timeout_minutes: ${{ matrix.timeout_minutes }}
+      log_artifact_name: ${{ matrix.log_artifact_name }}
+
+  # --- RELEASE gate -----------------------------------------------------------
+  sdk-smoke:
+    name: ${{ matrix.check_name }}
+    needs: build-test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runs_on: ubuntu-22.04
+            check_name: sdk-smoke-linux
+          - platform: windows
+            runs_on: windows-2022
+            check_name: sdk-smoke-windows
+    uses: ./.github/workflows/_sdk-smoke.yml
+    with:
+      platform: ${{ matrix.platform }}
+      runs_on: ${{ matrix.runs_on }}
+      timeout_minutes: 120
