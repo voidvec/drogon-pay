@@ -76,6 +76,7 @@ development guide, and the v1.0 breaking-change mapping, see
 
 | drogon-pay | Drogon | C++ |
 |---|---|---|
+| 1.1.x | 1.9.13 (pinned; library and host must match) | C++17 |
 | 1.0.x | 1.9.13 (pinned; library and host must match) | C++17 |
 
 Static library + C++ ABI make the Drogon version a hard constraint; Drogon
@@ -86,14 +87,16 @@ upgrades ship as minor releases of this library.
 ```
 ├── libs/drogon-pay/        # ★ the reusable plugin library (the only published artifact)
 │   ├── include/drogon_pay/ #   public API: PayPlugin / PaymentChannel / ChannelRegistry / PayErrorCategory
-│   └── src/                #   internals: handlers / services / channels / models (not installed)
+│   └── src/                #   internals: handlers / services / channels / models / utils (not installed)
 ├── examples/pay-server/    # example host (host concerns: .env / CORS / healthz ...)
 ├── examples/pay-admin/     # Vue 3 admin console for the example host (demo layer)
-├── tests/                  # DROGON_TEST unit/integration tests (ctest)
+├── tests/                  # DROGON_TEST suite: unit/ + integration/ (single ctest entry)
 ├── test_package/           # Conan consumer-side end-to-end verification
-├── sql/                    # PostgreSQL migration scripts 000-004
+├── scripts/                # CI static gates, migration executor, coverage ratchet
+├── sql/                    # versioned PostgreSQL migrations (000 = dev reset, 001-006 chain)
 ├── cmake/                  # find_package export templates
-└── docs/                   # integration / API / deployment / operations docs
+├── docs/                   # integration / API / architecture / testing / deployment / operations / review
+└── wiki/                   # published Chinese wiki snapshot (31 pages)
 ```
 
 Architecture guards (one-way dependency direction): the library depends on
@@ -103,13 +106,13 @@ headers.
 
 ## Building from Source
 
-Prerequisites: CMake 3.15+, Conan 2, MSVC 2022 / GCC / Clang (C++17).
+Prerequisites: CMake 3.21+, Conan 2, MSVC 2022 / GCC / Clang (C++17).
 
 ```bash
 conan install . --output-folder=build/windows-msvc -s build_type=Release -s compiler.cppstd=17 --build=missing
-cmake --preset windows-msvc         # linux-release / macos-arm64 on other platforms
+cmake --preset windows-msvc         # linux-release / macos-arm64; -debug presets and linux-coverage also exist
 cmake --build --preset windows-msvc
-ctest --test-dir build/windows-msvc -C Release        # requires PostgreSQL + Redis, see tests/
+ctest --test-dir build/windows-msvc -C Release        # one ctest entry runs the whole suite; needs PostgreSQL + Redis on 127.0.0.1 and the pay_test database built by examples/pay-server/scripts/setup_database.{sh,bat}
 conan create . --build=missing -s build_type=Release -s compiler.cppstd=17   # package + test_package verification
 ```
 
@@ -119,10 +122,12 @@ CMake options: `DROGON_PAY_BUILD_EXAMPLES` (default ON), `DROGON_PAY_BUILD_TESTS
 ## Documentation
 
 - **[Host Integration Guide](docs/development/plugin_integration.md)** — five-step setup + custom channel SPI + old→new config mapping
-- [API Examples](docs/api/pay-api-examples.md) · [API Key Configuration](docs/api/api_key_configuration.md)
+- [API Examples](docs/api/pay_api_examples.md) · [API Key Configuration](docs/api/api_key_configuration.md)
 - [Example Host](examples/pay-server/README.md) · [Admin Console](examples/pay-admin/README.md)
 - [Architecture Overview](docs/architecture/architecture_overview.md) · [Deployment Guide](docs/deployment/deployment_guide.md)
 - [Testing Guide](docs/testing/testing_guide.md) · [Operations Manual](docs/operations/operations_manual.md)
+- Repo guides: [AGENTS.md](AGENTS.md) · [TECH_SPECS.md](TECH_SPECS.md) · [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md)
+- [中文 Wiki 快照](wiki/README.md) — 31-page published wiki (architecture / data layer / CI / operations, in Chinese)
 - Full index: [docs/README.md](docs/README.md)
 
 ## Contributing

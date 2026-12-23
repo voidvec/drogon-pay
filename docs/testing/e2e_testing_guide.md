@@ -341,7 +341,7 @@ jobs:
 
 ## 📚 相关文档
 
-- [Pay API Examples](../api/pay-api-examples.md) - API 使用示例
+- [Pay API Examples](../api/pay_api_examples.md) - API 使用示例
 - [Test Update Progress](../history/reports/test_update_progress.md) - 测试更新进度
 - [Validation Report](../history/archive/legacy_docs/validation_report.md) - 重构验证报告（历史归档）
 

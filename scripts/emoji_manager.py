@@ -9,6 +9,7 @@ Usage:
 """
 
 import argparse
+import os
 import re
 from pathlib import Path
 
@@ -99,8 +100,17 @@ def scan_file(filepath):
         print(f"Error reading {filepath}: {e}")
         return []
 
-def clean_emoji_from_file(filepath, dry_run=False):
-    """Clean emoji from a single file."""
+def is_within_root(path, root):
+    """True if the real path `path` lies inside the real directory `root`."""
+    real_root = os.path.realpath(root)
+    try:
+        return os.path.commonpath([path, real_root]) == real_root
+    except ValueError:
+        # Different drives on Windows can never be nested.
+        return False
+
+def clean_emoji_from_file(filepath, project_root, dry_run=False):
+    """Clean emoji from a single file, which must live under project_root."""
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
@@ -113,11 +123,18 @@ def clean_emoji_from_file(filepath, dry_run=False):
 
         # If content changed, write back
         if content != original_content:
+            # Normalize, then keep the write inside project_root: rglob()
+            # lists a symlinked file under its link name, so only the real
+            # path tells where it points. Decided before the dry-run branch
+            # so a preview and a real run agree on what is eligible.
+            target = os.path.realpath(filepath)
+            if not is_within_root(target, project_root):
+                print(f"[-] Refused (outside the project root): {filepath}")
+                return False, None
             if dry_run:
                 return True, content
             else:
-                with open(filepath, 'w', encoding='utf-8') as f:
-                    f.write(content)
+                Path(target).write_text(content, encoding='utf-8')
                 return True, None
         return False, None
 
@@ -235,7 +252,7 @@ def clean_mode(project_root, dry_run=False):
             continue
 
         # Clean the file
-        changed, new_content = clean_emoji_from_file(filepath, dry_run=dry_run)
+        changed, new_content = clean_emoji_from_file(filepath, project_root, dry_run=dry_run)
 
         if changed:
             if dry_run:

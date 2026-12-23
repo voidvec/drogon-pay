@@ -12,7 +12,7 @@
 
 **项目结构**: `libs/drogon-pay/`（发布库：`src/handlers/` → `src/services/` → `src/channels/` → `src/models/`，ORM禁止修改）| `examples/pay-server/`（示例宿主）| `examples/pay-admin/`（Vue 管理台）
 
-**关键现状**: 149 个 `DROGON_TEST` 用例 | 三平台 CI（linux/windows/macos）+ 静态门禁 | Conan 发布级包（`test_package` 消费方验证）| tag 驱动 Release + Docker 部署
+**关键现状**: 273 个 `DROGON_TEST` 用例（unit 56 + integration 217）| 三平台 CI（linux/windows/macos）+ 静态门禁 | Conan 发布级包（`test_package` 消费方验证）| tag 驱动 Release + Docker 部署
 
 ---
 
@@ -167,7 +167,7 @@ exit 0——单用例过滤走脚本的 `-r`（它直接驱动二进制，名字
 | 项目概述 | [README.md](README.md) | 项目概述和快速开始 |
 | 部署文档 | [docs/deployment/](docs/deployment/) | 部署和运维指南 |
 | API 契约 | [examples/pay-server/openapi.yaml](examples/pay-server/openapi.yaml) | HTTP 表面唯一契约来源，CI 校验与代码路由一致 |
-| API 文档 | [docs/api/pay-api-examples.md](docs/api/pay-api-examples.md) | API 接口文档 |
+| API 文档 | [docs/api/pay_api_examples.md](docs/api/pay_api_examples.md) | API 接口文档 |
 | 集成指南 | [docs/development/plugin_integration.md](docs/development/plugin_integration.md) | 宿主接入与自定义渠道开发 |
 
 ---

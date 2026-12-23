@@ -58,7 +58,7 @@ docs/
 
 ### API
 
-- [pay-api-examples.md](api/pay-api-examples.md) — payment API usage examples
+- [pay_api_examples.md](api/pay_api_examples.md) — payment API usage examples
 - [api_configuration_guide.md](api/api_configuration_guide.md) — API
   configuration guide
 - [api_key_configuration.md](api/api_key_configuration.md) — API key

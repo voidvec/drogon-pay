@@ -5,7 +5,7 @@
 // IPv6 (no Happy Eyeballs fallback). This proxy forwards over IPv4 only.
 //
 // Usage:
-//   node scripts/alipay-ipv4-proxy.js
+//   node scripts/alipay_ipv4_proxy.js
 //   # then point the gateway at it, e.g. in pay-server .env:
 //   #   ALIPAY_SANDBOX_GATEWAY_URL=http://127.0.0.1:18443/gateway.do
 //

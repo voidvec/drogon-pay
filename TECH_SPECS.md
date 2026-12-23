@@ -300,9 +300,9 @@ REFUND_INIT ──(channel call)──> REFUNDING ──(callback SUCCESS)──
 | 金额表示 | 一律为**元为单位的十进制字符串**（`^\d+(\.\d{1,2})?$`），禁止分单位整数与 JSON number；落库列为 `VARCHAR(32)` |
 | 响应信封 | `{code, message, data?}`；成功 `code: 0`（订单列表为 `200`），查询类降级为 `code: 1` 并附 `*_query_error` |
 | 状态码语义 | 传输层错误用 HTTP 状态表达（400/401/403/404/409/500/502/503），业务细节用 `code` 表达；映射表见 `PayHandlers.cc` `mapErrorToHttpStatus` |
-| 回调响应 | `/notify/wechat`、`/notify/alipay` 的响应体是**渠道约定体**（微信 `{"code":"SUCCESS"}`；支付宝预期纯文本 `success`，当前实现返回 JSON，见 `docs/api/pay-api-examples.md`），不受本服务自有契约约束 |
+| 回调响应 | `/notify/wechat`、`/notify/alipay` 的响应体是**渠道约定体**（微信 `{"code":"SUCCESS"}`；支付宝预期纯文本 `success`，当前实现返回 JSON，见 `docs/api/pay_api_examples.md`），不受本服务自有契约约束 |
 | 幂等 | 写操作接受 `X-Idempotency-Key`（同义 `Idempotency-Key`）；快照落盘先于响应，详见"幂等"相关规范 |
-| 变更顺序 | 先改契约，再改代码与文档；`docs/api/pay-api-examples.md` 只做示例，不重复定义字段类型 |
+| 变更顺序 | 先改契约，再改代码与文档；`docs/api/pay_api_examples.md` 只做示例，不重复定义字段类型 |
 
 ### [MUST] 敏感数据保护
 

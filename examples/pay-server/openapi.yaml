@@ -631,7 +631,7 @@ paths:
         acknowledgement. This server answers a JSON body instead and returns
         HTTP 200 even when rejecting, which Alipay treats as accepted. Do not
         build a retry-dependent integration on this response until that is
-        fixed; see `docs/api/pay-api-examples.md`.
+        fixed; see `docs/api/pay_api_examples.md`.
       security: []
       requestBody:
         required: true
