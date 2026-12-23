@@ -31,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "build/windows-msvc/tests/Release/PayBackendTests.exe"
+            "command": "cd \"$(git rev-parse --show-toplevel)/build/windows-msvc/tests/Release\" && timeout 120 ./PayBackendTests.exe"
           }
         ]
       },
