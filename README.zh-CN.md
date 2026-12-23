@@ -68,6 +68,7 @@ target_link_libraries(my_server PRIVATE DrogonPay::DrogonPay)
 
 | drogon-pay | Drogon | C++ |
 |---|---|---|
+| 1.1.x | 1.9.13（钉死；库与宿主必须同版本） | C++17 |
 | 1.0.x | 1.9.13（钉死；库与宿主必须同版本） | C++17 |
 
 静态库 + C++ ABI 决定了 Drogon 版本是硬约束；Drogon 升级随本库 minor 版本发布。
@@ -77,14 +78,16 @@ target_link_libraries(my_server PRIVATE DrogonPay::DrogonPay)
 ```
 ├── libs/drogon-pay/        # ★ 可复用插件库（唯一发布物）
 │   ├── include/drogon_pay/ #   公共 API：PayPlugin / PaymentChannel / ChannelRegistry / PayErrorCategory
-│   └── src/                #   内部实现：handlers / services / channels / models（不安装）
+│   └── src/                #   内部实现：handlers / services / channels / models / utils（不安装）
 ├── examples/pay-server/    # 示例宿主（.env/CORS/healthz 等宿主关注点）
 ├── examples/pay-admin/     # 示例宿主配套的 Vue 3 管理控制台（演示层）
-├── tests/                  # DROGON_TEST 单元/集成测试（ctest）
+├── tests/                  # DROGON_TEST 单元/集成测试（unit/ + integration/，单一 ctest 入口）
 ├── test_package/           # Conan 消费者视角端到端验证
-├── sql/                    # PostgreSQL 迁移脚本 000-004
+├── scripts/                # CI 静态门禁、迁移执行器、覆盖率 ratchet
+├── sql/                    # 版本化 PostgreSQL 迁移（000 = 开发重置，001-006 版本链）
 ├── cmake/                  # find_package 导出模板
-└── docs/                   # 集成指南 / API / 部署 / 运维文档
+├── docs/                   # 集成指南 / API / 架构 / 测试 / 部署 / 运维 / 审计文档
+└── wiki/                   # 已发布的中文 Wiki 快照（31 页）
 ```
 
 架构守卫（依赖方向单向）：库不依赖 `examples/` 任何代码；公共头不泄漏
@@ -92,13 +95,13 @@ target_link_libraries(my_server PRIVATE DrogonPay::DrogonPay)
 
 ## 从源码构建
 
-前置：CMake 3.15+、Conan 2、MSVC 2022 / GCC / Clang（C++17）。
+前置：CMake 3.21+、Conan 2、MSVC 2022 / GCC / Clang（C++17）。
 
 ```bash
 conan install . --output-folder=build/windows-msvc -s build_type=Release -s compiler.cppstd=17 --build=missing
-cmake --preset windows-msvc         # 其他平台用 linux-release / macos-arm64
+cmake --preset windows-msvc         # 其他平台用 linux-release / macos-arm64；另有 -debug 系列 preset 与 linux-coverage
 cmake --build --preset windows-msvc
-ctest --test-dir build/windows-msvc -C Release        # 需要 PostgreSQL + Redis，见 tests/
+ctest --test-dir build/windows-msvc -C Release        # 单一 ctest 入口跑全套；需要 127.0.0.1 的 PostgreSQL + Redis，且先用 examples/pay-server/scripts/setup_database.{sh,bat} 建 pay_test 库
 conan create . --build=missing -s build_type=Release -s compiler.cppstd=17   # 打包 + test_package 验证
 ```
 
@@ -112,6 +115,8 @@ CMake 开关：`DROGON_PAY_BUILD_EXAMPLES`（默认 ON）、`DROGON_PAY_BUILD_TE
 - [示例宿主说明](examples/pay-server/README.md) · [管理控制台说明](examples/pay-admin/README.md)
 - [架构总览](docs/architecture/architecture_overview.md) · [部署指南](docs/deployment/deployment_guide.md)
 - [测试指南](docs/testing/testing_guide.md) · [运维手册](docs/operations/operations_manual.md)
+- 仓库指南：[AGENTS.md](AGENTS.md) · [TECH_SPECS.md](TECH_SPECS.md) · [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md)
+- [中文 Wiki 快照](wiki/README.md) — 31 页已发布 Wiki（架构 / 数据层 / CI / 运维）
 - 完整索引：[docs/README.md](docs/README.md)
 
 ## 贡献

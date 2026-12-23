@@ -12,7 +12,7 @@
 
 **项目结构**: `libs/drogon-pay/`（发布库：`src/handlers/` → `src/services/` → `src/channels/` → `src/models/`，ORM禁止修改）| `examples/pay-server/`（示例宿主）| `examples/pay-admin/`（Vue 管理台）
 
-**关键现状**: 149 个 `DROGON_TEST` 用例 | 三平台 CI（linux/windows/macos）+ 静态门禁 | Conan 发布级包（`test_package` 消费方验证）| tag 驱动 Release + Docker 部署
+**关键现状**: 273 个 `DROGON_TEST` 用例（unit 56 + integration 217）| 三平台 CI（linux/windows/macos）+ 静态门禁 | Conan 发布级包（`test_package` 消费方验证）| tag 驱动 Release + Docker 部署
 
 ---
 

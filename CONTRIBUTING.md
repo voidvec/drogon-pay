@@ -33,7 +33,7 @@ Presets: `windows-msvc` / `windows-msvc-debug` (multi-config, binaries under
 `macos-arm64` / `macos-debug` / `linux-coverage` (single-config).
 
 CMake options: `DROGON_PAY_BUILD_EXAMPLES` / `DROGON_PAY_BUILD_TESTS`
-(both default ON; `PAY_BUILD_TESTS`/`BUILD_TESTS` kept as CI-compatible aliases).
+(both default ON; `BUILD_TESTS` is kept as a CI-compatible alias).
 
 Line endings come from `.gitattributes`, not from your `core.autocrlf`: text is
 LF in the working tree as well as in the repository, `.bat`/`.cmd` stay CRLF.
