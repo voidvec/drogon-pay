@@ -85,7 +85,9 @@ int main()
             auto req = drogon::HttpRequest::newHttpRequest();
             req->setMethod(drogon::Get);
             req->setPath("/api/pay/query");
-            auto [result, resp] = client->sendRequest(req, 10.0);
+            // Sync overload is safe here: the client shares app().getLoop(),
+            // which run() moved to appThread; this thread only waits.
+            auto [result, resp] = client->sendRequest(req, 10.0);  // drogon-scan-ignore: CPP.007
             if (result != drogon::ReqResult::Ok || !resp)
             {
                 exitCode = fail("request to /api/pay/query did not complete");
