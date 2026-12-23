@@ -290,7 +290,7 @@ preset 下生成）由 CI 判定；本地已跑通 MSVC 构建、`clang_format.p
     背后的服务方法；`RequestBodyShapeTest.cc` 头注释原写"none of it required an API key"，写路由其实
     在 `checkAuth` 之后 —— 两处都已改成按路由区分；`PaymentService.cc` 里"Alipay precreate 回它自己的
     交易号"的注释同上更正。
-  - `docs/api/pay-api-examples.md`：401 的真实触发条件、QR 的拒因表（body 码 vs HTTP）、
+  - `docs/api/pay_api_examples.md`：401 的真实触发条件、QR 的拒因表（body 码 vs HTTP）、
     派生幂等键的完整式子（含 `sha256(amount + currency)`）。
 - **验证边界**：本轮本机证据 = MSVC Release 构建 + `RequestBodyShapeTest.cc` 14 条（非 DB）+
   穿过屏障的路由级回归 8 条（`RouteRegistrationSmoke`、`HttpHeaders_*`×4、`HealthProbe_*`×3）+
@@ -347,7 +347,7 @@ preset 下生成）由 CI 判定；本地已跑通 MSVC 构建、`clang_format.p
     `user_id` 请求属性"二选一（`PayHandlers.cc:215-227`），只带属性的请求合法且不带这个 body 成员 —— 该
     schema 自己的描述也这么写。现在 `required` 只剩 `[order_no, amount]`，`user_id` 的下界与"缺两者回
     401"的说明留在字段描述里，并点明 QR 那条路由是**必须**写在 body 里（`PayHandlers.cc:306`）；
-    `docs/api/pay-api-examples.md:51-52` 早已按"body 或属性"描述，契约与示例从此一致。
+    `docs/api/pay_api_examples.md:51-52` 早已按"body 或属性"描述，契约与示例从此一致。
   - `CHANGELOG.md` 的退款条目原先写成"未知状态一律走 `1502` + `REFUND_FAIL`"，与同段后半句"只有渠道
     明确拒绝才报 `REFUND_FAIL`"自相矛盾：`RefundService.cc:1476,1505` 的 `definitive` 只决定落库与
     `data.status`，`1502`（HTTP 502，`PayHandlers.cc:32-33`）两种结局共用。现在改为按"整个分支都回
@@ -440,7 +440,7 @@ preset 下生成）由 CI 判定；本地已跑通 MSVC 构建、`clang_format.p
   - 同文件 wechat notify 的 503 原 `$ref: CallbackAck`，而 `respondPluginUnavailable()` 回的是数值
     `{"code":1501}`（`CallbackAck.code` 是 `SUCCESS`/`FAIL` 串枚举）—— 改成 `ErrorResponse`，并在描述里
     写明"回绝不是确认，所以不用 ack 形状"。
-  - `docs/api/pay-api-examples.md`：同一条"通道客户端未配置 → 1501/503"的错误断言出现在正文与 QR 拒因表
+  - `docs/api/pay_api_examples.md`：同一条"通道客户端未配置 → 1501/503"的错误断言出现在正文与 QR 拒因表
     里，已改为按路由区分；另给 `/api/pay/create` 补一段"只有可证明的拒绝才关闭该行"（本轮那条判据）——
     此前这条规则只在 QR 一节写过，读者会以为下单路由仍是无条件关闭。
   - 本文件 §十 的"九处统一回 1501/503"数错：实际八处（`PayHandlers.cc` 七处 + `CallbackHandlers.cc:107`），

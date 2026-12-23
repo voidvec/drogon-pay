@@ -119,7 +119,7 @@ CMake options: `DROGON_PAY_BUILD_EXAMPLES` (default ON), `DROGON_PAY_BUILD_TESTS
 ## Documentation
 
 - **[Host Integration Guide](docs/development/plugin_integration.md)** — five-step setup + custom channel SPI + old→new config mapping
-- [API Examples](docs/api/pay-api-examples.md) · [API Key Configuration](docs/api/api_key_configuration.md)
+- [API Examples](docs/api/pay_api_examples.md) · [API Key Configuration](docs/api/api_key_configuration.md)
 - [Example Host](examples/pay-server/README.md) · [Admin Console](examples/pay-admin/README.md)
 - [Architecture Overview](docs/architecture/architecture_overview.md) · [Deployment Guide](docs/deployment/deployment_guide.md)
 - [Testing Guide](docs/testing/testing_guide.md) · [Operations Manual](docs/operations/operations_manual.md)

@@ -8,7 +8,7 @@
 .claude
 .codex
 .codebuddy
-.kiro
+.mimosa
 .qoder
 
 # Local build artifacts (the image builds from scratch inside the container)

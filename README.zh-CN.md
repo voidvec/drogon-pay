@@ -108,7 +108,7 @@ CMake 开关：`DROGON_PAY_BUILD_EXAMPLES`（默认 ON）、`DROGON_PAY_BUILD_TE
 ## 文档
 
 - **[宿主集成指南](docs/development/plugin_integration.md)** — 五步接入 + 自定义渠道 SPI + 旧→新配置映射
-- [API 示例](docs/api/pay-api-examples.md) · [API Key 配置](docs/api/api_key_configuration.md)
+- [API 示例](docs/api/pay_api_examples.md) · [API Key 配置](docs/api/api_key_configuration.md)
 - [示例宿主说明](examples/pay-server/README.md) · [管理控制台说明](examples/pay-admin/README.md)
 - [架构总览](docs/architecture/architecture_overview.md) · [部署指南](docs/deployment/deployment_guide.md)
 - [测试指南](docs/testing/testing_guide.md) · [运维手册](docs/operations/operations_manual.md)
